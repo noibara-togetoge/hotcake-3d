@@ -43,7 +43,7 @@ export class GameUI {
   private albumOpen = false;
   private selectedAlbumId: string | null = null;
   private latestEvalId: string | null = null;
-  private hudCollapsed = typeof window !== 'undefined' && window.innerWidth <= 680;
+  private hudCollapsed = false;
   private muted = false;
   private lastStructureKey = '';
 
@@ -57,10 +57,32 @@ export class GameUI {
     this.toastEl = document.createElement('div');
     this.toastEl.className = 'toast-banner';
     document.body.appendChild(this.toastEl);
+
+    window.addEventListener('resize', this.handleWindowResize);
+    window.addEventListener('orientationchange', this.handleWindowResize);
+  }
+
+  private handleWindowResize = (): void => {
+    this.positionToast();
+  };
+
+  private positionToast(): void {
+    const topBar = this.root.querySelector('.top-bar') as HTMLElement | null;
+    const statusCard = this.root.querySelector('.status-card') as HTMLElement | null;
+    const isNarrow = window.innerWidth <= 900;
+
+    let top = 16;
+    if (isNarrow && statusCard) {
+      top = Math.round(statusCard.getBoundingClientRect().bottom + 8);
+    } else if (topBar) {
+      top = Math.round(topBar.getBoundingClientRect().bottom + 10);
+    }
+    this.toastEl.style.top = `${top}px`;
   }
 
   public showToast(msg: string): void {
     this.toastEl.textContent = msg;
+    this.positionToast();
     this.toastEl.classList.add('show');
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => {
@@ -141,9 +163,9 @@ export class GameUI {
       return;
     }
 
-    const steps: { id: GameStage; label: string }[] = [
+    const steps: { id: GameStage; label: string; shortLabel?: string }[] = [
       { id: 'mix', label: '① まぜる' },
-      { id: 'pan', label: '② 鉄パン準備' },
+      { id: 'pan', label: '② 鉄パン準備', shortLabel: '② 鉄パン' },
       { id: 'bake', label: '③ やく' },
       { id: 'plate', label: '④ かんせい' },
     ];
@@ -156,7 +178,10 @@ export class GameUI {
           ${steps
             .map((s, idx) => {
               const cls = idx === curIdx ? 'active' : idx < curIdx ? 'done' : '';
-              return `<div class="step-pill ${cls}">${s.label}</div>`;
+              const inner = s.shortLabel
+                ? `<span class="step-label-full">${s.label}</span><span class="step-label-short">${s.shortLabel}</span>`
+                : s.label;
+              return `<div class="step-pill ${cls}">${inner}</div>`;
             })
             .join('')}
         </div>
@@ -176,24 +201,26 @@ export class GameUI {
         <div class="hud-mid">
           <div class="status-card pointer-auto ${this.hudCollapsed ? 'collapsed' : ''}">
             <div class="status-header" id="btn-toggle-hud">
-              <h3>🥣 ボウルの様子</h3>
+              <h3>🥣 ボウルの様子 <span id="val-whisk-mini" class="mini-badge">0%</span></h3>
               <span class="hud-chevron">${this.hudCollapsed ? '▼' : '▲'}</span>
             </div>
             <div class="status-body">
-              <div class="meter-row">
-                <div class="meter-label"><span>ホットケーキミックス</span><span id="val-mix">0%</span></div>
-                <div class="meter-track"><div id="bar-mix" class="meter-fill"></div><div class="meter-ideal-mark" style="left:50%"></div></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>まきば牛乳</span><span id="val-milk">0%</span></div>
-                <div class="meter-track"><div id="bar-milk" class="meter-fill blue"></div><div class="meter-ideal-mark" style="left:50%"></div></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>たまご</span><span id="val-egg">0個</span></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>まぜ具合</span><span id="val-whisk">0%</span></div>
-                <div class="meter-track"><div id="bar-whisk" class="meter-fill mint"></div></div>
+              <div class="meter-grid">
+                <div class="meter-row">
+                  <div class="meter-label"><span>ホットケーキミックス</span><span id="val-mix">0%</span></div>
+                  <div class="meter-track"><div id="bar-mix" class="meter-fill"></div><div class="meter-ideal-mark" style="left:50%"></div></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>まきば牛乳</span><span id="val-milk">0%</span></div>
+                  <div class="meter-track"><div id="bar-milk" class="meter-fill blue"></div><div class="meter-ideal-mark" style="left:50%"></div></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>たまご</span><span id="val-egg">0個</span></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>まぜ具合</span><span id="val-whisk">0%</span></div>
+                  <div class="meter-track"><div id="bar-whisk" class="meter-fill mint"></div></div>
+                </div>
               </div>
               <p class="tip-note">ボウルの上で長押しして注ごう♪ たまごは狙って割ってね（スマホはドラッグして離すと割れます）！</p>
             </div>
@@ -221,20 +248,22 @@ export class GameUI {
               <span class="hud-chevron">${this.hudCollapsed ? '▼' : '▲'}</span>
             </div>
             <div class="status-body">
-              <div class="meter-row">
-                <div class="meter-label"><span>温度</span><span id="val-temp">25°C</span></div>
-                <div class="meter-track"><div id="bar-temp" class="meter-fill"></div><div class="meter-ideal-mark" style="left:46%"></div><div class="meter-ideal-mark" style="left:60%"></div></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>サラダ油</span><span id="val-oil">0%</span></div>
-                <div class="meter-track"><div id="bar-oil" class="meter-fill"></div><div class="meter-ideal-mark" style="left:28%"></div></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>油膜のツヤ</span><span id="val-film">0%</span></div>
-                <div class="meter-track"><div id="bar-film" class="meter-fill mint"></div></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>濡れ布巾で冷ます</span><span id="val-cool">まだ</span></div>
+              <div class="meter-grid">
+                <div class="meter-row">
+                  <div class="meter-label"><span>温度</span><span id="val-temp">25°C</span></div>
+                  <div class="meter-track"><div id="bar-temp" class="meter-fill"></div><div class="meter-ideal-mark" style="left:46%"></div><div class="meter-ideal-mark" style="left:60%"></div></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>サラダ油</span><span id="val-oil">0%</span></div>
+                  <div class="meter-track"><div id="bar-oil" class="meter-fill"></div><div class="meter-ideal-mark" style="left:28%"></div></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>油膜のツヤ</span><span id="val-film">0%</span></div>
+                  <div class="meter-track"><div id="bar-film" class="meter-fill mint"></div></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>濡れ布巾で冷ます</span><span id="val-cool">まだ</span></div>
+                </div>
               </div>
               <p class="tip-note">①油を少し敷く → ②中火で170°C前後まで熱して油膜を作る → ③濡れ布巾で150°Cに冷ますと極上の焼き色に♪</p>
             </div>
@@ -268,28 +297,30 @@ export class GameUI {
               <span class="hud-chevron">${this.hudCollapsed ? '▼' : '▲'}</span>
             </div>
             <div class="status-body">
-              <div class="meter-row">
-                <div class="meter-label"><span>フライパン温度</span><span id="val-btemp">25°C</span></div>
-                <div class="meter-track"><div id="bar-btemp" class="meter-fill"></div></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>今の焼き面</span><span id="val-cook">生地待ち</span></div>
-                <div class="meter-track"><div id="bar-cook" class="meter-fill"></div><div class="meter-ideal-mark" style="left:45%"></div></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>反対側の面</span><span id="val-cook-other">まだ生</span></div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-label"><span>ふっくら度</span><span id="val-rise">0%</span></div>
-                <div class="meter-track"><div id="bar-rise" class="meter-fill mint"></div></div>
+              <div class="meter-grid">
+                <div class="meter-row">
+                  <div class="meter-label"><span>フライパン温度</span><span id="val-btemp">25°C</span></div>
+                  <div class="meter-track"><div id="bar-btemp" class="meter-fill"></div></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>今の焼き面</span><span id="val-cook">生地待ち</span></div>
+                  <div class="meter-track"><div id="bar-cook" class="meter-fill"></div><div class="meter-ideal-mark" style="left:45%"></div></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>反対側の面</span><span id="val-cook-other">まだ生</span></div>
+                </div>
+                <div class="meter-row">
+                  <div class="meter-label"><span>ふっくら度</span><span id="val-rise">0%</span></div>
+                  <div class="meter-track"><div id="bar-rise" class="meter-fill mint"></div></div>
+                </div>
               </div>
               <p class="tip-note">おたまで長押しして生地を流し、表面に気泡が出たら「フライ返し」長押しでやさしく返そう！（押しすぎ注意！）</p>
             </div>
           </div>
-        </div>
-        <div id="flip-charge-box" class="flip-charge-box" style="display:none">
-          <div style="font-size:12px;font-weight:800">🍳 返しパワー（離すと返す！赤まで長押しすると場外!!）</div>
-          <div class="flip-bar-track"><div id="flip-needle" class="flip-bar-needle" style="left:0%"></div></div>
+          <div id="flip-charge-box" class="flip-charge-box" style="display:none">
+            <div class="flip-charge-label">🍳 返しパワー（離すと返す！赤まで長押しすると場外!!）</div>
+            <div class="flip-bar-track"><div id="flip-needle" class="flip-bar-needle" style="left:0%"></div></div>
+          </div>
         </div>
       `;
 
@@ -297,7 +328,7 @@ export class GameUI {
         <div class="bottom-dock">
           <div class="tool-tray pointer-auto">
             <button data-bake="ladle" class="tool-btn ${meta.bakeTool === 'ladle' ? 'active' : ''}">🥄 おたま（流す）</button>
-            <button id="btn-flip-hold" class="tool-btn ${meta.bakeTool === 'spatula' ? 'mint-active' : ''}">🍳 フライ返し（タップで返す）</button>
+            <button id="btn-flip-hold" class="tool-btn ${meta.bakeTool === 'spatula' ? 'mint-active' : ''}">🍳 フライ返し（長押し）</button>
             <div class="heat-group">
               ${([0, 1, 2, 3] as HeatLevel[])
                 .map((lv) => {
@@ -318,26 +349,28 @@ export class GameUI {
         : `
         <div class="plate-layout">
           <div class="result-card pointer-auto">
-            <div class="result-top-row">
-              <div class="rank-badge rank-${ev.rank}">${ev.rank}</div>
-              <div>
-                <h2 class="result-title">${ev.title}</h2>
-                <p class="result-sub">${ev.subtitle}</p>
+            <div class="result-body">
+              <div class="result-top-row">
+                <div class="rank-badge rank-${ev.rank}">${ev.rank}</div>
+                <div class="result-heading">
+                  <h2 class="result-title">${ev.title}</h2>
+                  <p class="result-sub">${ev.subtitle}</p>
+                </div>
               </div>
-            </div>
-            <div class="stars-row">
-              <span>${starStr}</span>
-              ${meta.isNewDiscovery ? '<span class="new-pill">図鑑NEW!</span>' : ''}
-            </div>
-            <p class="result-review">${ev.review}</p>
-            <div class="tag-list">
-              ${ev.tags.map((t) => `<span class="tag-chip">${t}</span>`).join('')}
-            </div>
-            <div class="score-grid">
-              ${this.renderMiniBar('焼き色', ev.scores.browning)}
-              ${this.renderMiniBar('ふっくら感', ev.scores.fluffiness)}
-              ${this.renderMiniBar('生地バランス', ev.scores.balance)}
-              ${this.renderMiniBar('鉄パンの極意', ev.scores.ironSkill)}
+              <div class="stars-row">
+                <span>${starStr}</span>
+                ${meta.isNewDiscovery ? '<span class="new-pill">図鑑NEW!</span>' : ''}
+              </div>
+              <p class="result-review">${ev.review}</p>
+              <div class="tag-list">
+                ${ev.tags.map((t) => `<span class="tag-chip">${t}</span>`).join('')}
+              </div>
+              <div class="score-grid">
+                ${this.renderMiniBar('焼き色', ev.scores.browning)}
+                ${this.renderMiniBar('ふっくら感', ev.scores.fluffiness)}
+                ${this.renderMiniBar('生地バランス', ev.scores.balance)}
+                ${this.renderMiniBar('鉄パンの極意', ev.scores.ironSkill)}
+              </div>
             </div>
             <div class="result-actions">
               <button id="btn-again" class="btn-primary">🥞 もういちど焼く</button>
@@ -380,6 +413,7 @@ export class GameUI {
       'bar-milk',
       'val-egg',
       'val-whisk',
+      'val-whisk-mini',
       'bar-whisk',
       'val-temp',
       'val-temp-mini',
@@ -406,6 +440,7 @@ export class GameUI {
 
     this.bindCommonButtons();
     this.bindStageButtons(stage);
+    this.positionToast();
   }
 
   private renderMiniBar(label: string, score: number): string {
@@ -666,7 +701,9 @@ export class GameUI {
               : '0個（机に落下…）'
             : '0個'
       );
-      setTxt('val-whisk', `${Math.round(state.mixProgress * 100)}%`);
+      const whiskPct = `${Math.round(state.mixProgress * 100)}%`;
+      setTxt('val-whisk', whiskPct);
+      setTxt('val-whisk-mini', whiskPct);
       setBar('bar-whisk', state.mixProgress * 100);
     } else if (stage === 'pan') {
       const t = Math.round(state.panTemp);

@@ -335,9 +335,9 @@ export class KitchenEnvironment {
       if (!this.platePauseOrbit) {
         this.plateOrbitYaw += dt * 0.14;
       }
-      const r = this.plateOrbitRadius * (this.isPortrait ? 1.12 : 1.0);
-      // On mobile portrait with result card open, nudge look lower so the hotcake shines in the upper half!
-      const lookY = this.isPortrait && !this.plateHideCard ? -0.14 : 0.28;
+      const r = this.plateOrbitRadius * (this.isPortrait ? (this.plateHideCard ? 1.08 : 1.38) : 1.0);
+      // On mobile portrait with result card open, nudge look lower so the whole plate & hotcake shine clearly above the card!
+      const lookY = this.isPortrait && !this.plateHideCard ? -0.82 : 0.28;
       const lookX = !this.isPortrait && !this.plateHideCard ? 0.36 : 0;
       const targetX = lookX + Math.sin(this.plateOrbitYaw) * Math.cos(this.plateOrbitPitch) * r;
       const targetY = 0.3 + Math.sin(this.plateOrbitPitch) * r;
