@@ -1,0 +1,17 @@
+{
+  "name": "こもれびホットケーキ日和",
+  "short_name": "ホットケーキ日和",
+  "description": "鉄フライパンでじっくり焼く、かわいらしい3Dホットケーキシミュレータ",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff5e6",
+  "theme_color": "#fff5e6",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
